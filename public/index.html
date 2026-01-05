@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HR Intel | AI Overview Scraper</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; }
+        .glass-card { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(12px); border: 1px solid rgba(229, 231, 235, 0.5); }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+        .loader-ring { border: 2px solid #e2e8f0; border-top: 2px solid #6366f1; border-radius: 50%; width: 16px; height: 16px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="min-h-screen p-6 md:p-10">
+
+    <div class="max-w-7xl mx-auto">
+        <!-- Header & Top Stats -->
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+            <div>
+                <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">AI HR Email Scraper</h1>
+                <p class="text-slate-500 font-medium">Extracting Direct Mail IDs and Names via Google AI Overviews.</p>
+            </div>
+        </header>
+
+        <!-- Disclaimer -->
+        <div class="bg-indigo-50 border-l-4 border-indigo-500 p-4 rounded-r-2xl mb-8 flex items-start gap-3 shadow-sm">
+            <i data-lucide="shield-info" class="text-indigo-600 w-5 h-5 mt-0.5"></i>
+            <div>
+                <p class="text-indigo-900 font-bold text-sm">AI Research Tool</p>
+                <p class="text-indigo-700/80 text-xs leading-relaxed">This tool uses Google Search AI Overviews to find contact details. Reliability depends on the availability of AI results for specific queries. Solve CAPTCHAs if prompted in the automation window.</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Left Panel: Control & Logs -->
+            <div class="lg:col-span-4 space-y-6">
+                <!-- Upload Section -->
+                <div class="glass-card p-6 rounded-3xl shadow-lg border border-white">
+                    <h2 class="text-slate-800 font-bold mb-4 flex items-center gap-2">
+                        <i data-lucide="file-up" class="w-5 h-5 text-indigo-500"></i> Company List (CSV)
+                    </h2>
+                    <div id="dropZone" class="border-2 border-dashed border-slate-200 rounded-2xl p-6 text-center bg-slate-50/50 hover:bg-white transition-all cursor-pointer group">
+                        <input type="file" id="csvFile" class="hidden" accept=".csv">
+                        <div class="bg-white w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3 shadow-sm group-hover:scale-110 transition-transform">
+                            <i data-lucide="upload-cloud" class="w-6 h-6 text-slate-400"></i>
+                        </div>
+                        <p id="fileNameDisplay" class="text-sm text-slate-500 mb-4">Upload CSV with company names</p>
+                        <button onclick="document.getElementById('csvFile').click()" class="bg-white border border-slate-200 px-4 py-2 rounded-xl text-xs font-bold text-slate-700 hover:shadow-md transition-all">Choose File</button>
+                    </div>
+                    <button id="runBtn" onclick="startProcess()" class="w-full mt-4 bg-slate-900 text-white py-4 rounded-2xl font-bold text-sm shadow-xl shadow-slate-200 hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all">
+                        Start AI Extraction
+                    </button>
+                </div>
+
+                <!-- Live Log Console -->
+                <div class="glass-card p-6 rounded-3xl shadow-lg border border-white h-[350px] flex flex-col">
+                    <h2 class="text-slate-800 font-bold mb-4 flex items-center justify-between">
+                        <span class="flex items-center gap-2"><i data-lucide="terminal" class="w-5 h-5 text-indigo-500"></i> Scraper Status</span>
+                        <span id="liveStatus" class="hidden flex items-center gap-2 text-[10px] text-emerald-500 uppercase tracking-widest font-bold">
+                            <span class="loader-ring"></span> Active
+                        </span>
+                    </h2>
+                    <div id="logConsole" class="flex-1 overflow-y-auto custom-scrollbar bg-slate-900 rounded-xl p-4 text-[11px] font-mono text-slate-400 space-y-2">
+                        <div class="text-indigo-400">> Engine Ready...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Table Results -->
+            <div class="lg:col-span-8">
+                <div class="glass-card rounded-3xl shadow-xl border border-white overflow-hidden min-h-[700px] flex flex-col">
+                    <div class="p-6 border-b border-slate-100 flex justify-between items-center bg-white/50">
+                        <h2 class="text-slate-800 font-bold flex items-center gap-2">
+                            <i data-lucide="mail" class="w-5 h-5 text-indigo-500"></i> Captured Contacts
+                        </h2>
+                        <a id="downloadBtn" href="#" class="hidden bg-emerald-500 text-white px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 hover:bg-emerald-600 shadow-lg shadow-emerald-100 transition-all">
+                            <i data-lucide="download" class="w-4 h-4"></i> Download CSV
+                        </a>
+                    </div>
+
+                    <div id="emptyState" class="flex-1 flex flex-col items-center justify-center p-20 text-center">
+                        <div class="bg-slate-100 w-20 h-20 rounded-full flex items-center justify-center mb-4">
+                            <i data-lucide="sparkles" class="w-10 h-10 text-slate-300"></i>
+                        </div>
+                        <h3 class="text-slate-400 font-medium">No Data Found</h3>
+                        <p class="text-slate-300 text-sm max-w-[250px]">Upload companies to start finding direct email IDs.</p>
+                    </div>
+
+                    <div id="tableWrapper" class="hidden flex-1 overflow-x-auto custom-scrollbar">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-slate-50/50 sticky top-0 backdrop-blur-md">
+                                <tr class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">
+                                    <th class="px-6 py-4">Company</th>
+                                    <th class="px-6 py-4">Domain</th>
+                                    <th class="px-6 py-4">Contact Person</th>
+                                    <th class="px-6 py-4">Email ID</th>
+                                    <th class="px-6 py-4 text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody" class="divide-y divide-slate-50 text-sm">
+                                <!-- Dynamic Rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Captcha Modal -->
+    <div id="captchaOverlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-md hidden flex items-center justify-center z-[100] p-6">
+        <div class="bg-white p-10 rounded-[40px] max-w-sm w-full text-center shadow-2xl">
+            <div class="w-24 h-24 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                <i data-lucide="user-check" class="w-12 h-12 text-amber-600"></i>
+            </div>
+            <h2 class="text-2xl font-black text-slate-900 mb-3">Verification Required</h2>
+            <p class="text-slate-500 text-sm mb-8 leading-relaxed">Google needs you to solve a puzzle. Switch to the automated browser window to continue.</p>
+            <div class="flex items-center justify-center gap-3 text-indigo-600 font-bold text-xs animate-pulse">
+                <div class="loader-ring"></div> Waiting for you...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+        const csvInput = document.getElementById('csvFile');
+        const fileNameDisplay = document.getElementById('fileNameDisplay');
+        const runBtn = document.getElementById('runBtn');
+        const logConsole = document.getElementById('logConsole');
+        const captchaOverlay = document.getElementById('captchaOverlay');
+        const liveStatus = document.getElementById('liveStatus');
+
+        // SSE Status Listener
+        const eventSource = new EventSource('/status');
+        eventSource.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            if (data.type === 'progress') {
+                addLog(data.message);
+                captchaOverlay.classList.add('hidden');
+                liveStatus.classList.remove('hidden');
+            }
+            if (data.type === 'captcha') {
+                addLog(`⚠️ ACTION REQUIRED: Solve Captcha in browser`, 'text-amber-400');
+                captchaOverlay.classList.remove('hidden');
+            }
+        };
+
+        function addLog(msg, colorClass = 'text-slate-400') {
+            const entry = document.createElement('div');
+            entry.className = colorClass;
+            entry.innerHTML = `<span class="text-slate-600">[${new Date().toLocaleTimeString([], {hour12:false})}]</span> ${msg}`;
+            logConsole.prepend(entry);
+        }
+
+        csvInput.addEventListener('change', () => {
+            if (csvInput.files.length > 0) {
+                fileNameDisplay.innerText = csvInput.files[0].name;
+                fileNameDisplay.classList.add('text-indigo-600', 'font-bold');
+                addLog(`Target List Loaded: ${csvInput.files[0].name}`);
+            }
+        });
+
+        async function startProcess() {
+            if (!csvInput.files[0]) return alert("Select CSV file.");
+            const formData = new FormData();
+            formData.append('csvfile', csvInput.files[0]);
+
+            runBtn.disabled = true;
+            runBtn.innerText = "Processing AI Overview...";
+            document.getElementById('emptyState').classList.remove('hidden');
+            document.getElementById('tableWrapper').classList.add('hidden');
+
+            try {
+                const response = await fetch('/upload', { method: 'POST', body: formData });
+                const result = await response.json();
+
+                if (!result.success) throw new Error(result.message);
+
+                renderTable(result.data);
+                document.getElementById('downloadBtn').href = result.downloadUrl;
+                document.getElementById('downloadBtn').classList.remove('hidden');
+                addLog(`Successfully processed ${result.data.length} companies.`, 'text-emerald-400');
+
+            } catch (err) {
+                addLog(`Error: ${err.message}`, 'text-red-400');
+            } finally {
+                runBtn.disabled = false;
+                runBtn.innerText = "Start AI Extraction";
+                liveStatus.classList.add('hidden');
+            }
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('tableBody');
+            document.getElementById('emptyState').classList.add('hidden');
+            document.getElementById('tableWrapper').classList.remove('hidden');
+            tbody.innerHTML = '';
+
+            data.forEach(row => {
+                const hasEmail = row.email !== 'N/A';
+                const statusBadge = hasEmail ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-400';
+                const statusText = hasEmail ? 'CAPTURED' : 'NOT FOUND';
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="px-6 py-5 font-bold text-slate-800">${row.company}</td>
+                        <td class="px-6 py-5 text-slate-500 font-mono text-[11px]">${row.domain}</td>
+                        <td class="px-6 py-5 font-semibold text-slate-700">${row.name}</td>
+                        <td class="px-6 py-5">
+                            <span class="${hasEmail ? 'text-indigo-600 font-bold' : 'text-slate-300 italic'}">${row.email}</span>
+                        </td>
+                        <td class="px-6 py-5 text-center">
+                            <span class="px-3 py-1 rounded-full text-[10px] font-black uppercase ${statusBadge}">${statusText}</span>
+                        </td>
+                    </tr>
+                `;
+            });
+            lucide.createIcons();
+        }
+    </script>
+</body>
+</html>
